@@ -25,6 +25,8 @@
  * You can modify this value as you want.
  */
 #define MAX_INST_TO_PRINT 10
+#define IRINGBUF_SIZE 10
+#define IRINGBUF_LINE_SIZE 128
 
 CPU_state cpu = {};
 uint64_t g_nr_guest_inst = 0;
@@ -32,6 +34,39 @@ static uint64_t g_timer = 0; // unit: us
 static bool g_print_step = false;
 
 void device_update();
+
+#ifdef CONFIG_ITRACE
+typedef struct {
+  char lines[IRINGBUF_SIZE][IRINGBUF_LINE_SIZE];
+  int count; // 当前缓冲区里有效的行数
+  int next; // 下一次写入的位置
+}IRingBuf;
+
+static IRingBuf iringbuf = {0};
+
+static void iringbuf_push(const char *line) {
+  snprintf(iringbuf.lines[iringbuf.next], IRINGBUF_LINE_SIZE, "%s", line);
+
+  iringbuf.next = (iringbuf.next + 1) % IRINGBUF_SIZE;
+  
+  if (iringbuf.count < IRINGBUF_SIZE) {
+    iringbuf.count++;
+  }
+}
+
+// 输出从最旧到最新
+static void iringbuf_print(void) {
+  printf("Recent instruction trace (arrow marks the latest recorded instruction):\n");
+  int start = (iringbuf.count < IRINGBUF_SIZE) ? 0 : (iringbuf.next);
+  for (int i = 0; i < iringbuf.count; i++) {
+    int idx = (start + i) % IRINGBUF_SIZE;
+    printf("%-5s%s\n",
+      (i == iringbuf.count - 1) ? "-->" : "",
+      iringbuf.lines[idx]);
+  }
+  printf("Instruction trace end.\n");
+}
+#endif
 
 static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 #ifdef CONFIG_ITRACE_COND
@@ -94,6 +129,7 @@ static void execute(uint64_t n) {
   for (;n > 0; n --) {
     exec_once(&s, cpu.pc);
     g_nr_guest_inst ++;
+    IFDEF(CONFIG_ITRACE,iringbuf_push(s.logbuf));
     trace_and_difftest(&s, cpu.pc);
     if (nemu_state.state != NEMU_RUNNING) break;
     IFDEF(CONFIG_DEVICE, device_update());
@@ -110,6 +146,7 @@ static void statistic() {
 }
 
 void assert_fail_msg() {
+  IFDEF(CONFIG_ITRACE,iringbuf_print());
   isa_reg_display();
   statistic();
 }
@@ -135,6 +172,9 @@ void cpu_exec(uint64_t n) {
     case NEMU_RUNNING: nemu_state.state = NEMU_STOP; break;
 
     case NEMU_END: case NEMU_ABORT:
+      if (nemu_state.state == NEMU_ABORT) {
+        IFDEF(CONFIG_ITRACE,iringbuf_print());
+      }
       Log("nemu: %s at pc = " FMT_WORD,
           (nemu_state.state == NEMU_ABORT ? ANSI_FMT("ABORT", ANSI_FG_RED) :
            (nemu_state.halt_ret == 0 ? ANSI_FMT("HIT GOOD TRAP", ANSI_FG_GREEN) :
