@@ -151,6 +151,12 @@ config ITRACE_COND
   string "Only trace instructions when the condition is true"
   default "true"
 
+config MTRACE
+  depends on TRACE && TARGET_NATIVE_ELF
+  bool "Enable memory tracer"
+  default n
+  help
+    Record physical memory and MMIO accesses.
 
 config DIFFTEST
   depends on TARGET_NATIVE_ELF
