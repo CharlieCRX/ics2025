@@ -50,12 +50,13 @@ void init_mem() {
   Log("physical memory area [" FMT_PADDR ", " FMT_PADDR "]", PMEM_LEFT, PMEM_RIGHT);
 }
 
-word_t paddr_read(paddr_t addr, int len) {
+word_t paddr_read(paddr_t addr, int len, bool is_ifetch) {
   if (likely(in_pmem(addr))) {
     word_t ret = pmem_read(addr, len);
-    IFDEF(CONFIG_MTRACE, log_write("[mtrace] pc=" FMT_WORD " READ  addr=" FMT_PADDR
+    IFDEF(CONFIG_MTRACE, log_write("[mtrace] pc=" FMT_WORD " %-6s addr=" FMT_PADDR
       " len=%d data=" FMT_WORD "\n",
-      cpu.pc, addr, len, ret));
+      cpu.pc, is_ifetch ? "IFETCH" : "READ",
+      addr, len, ret));
     return ret;
   }
   IFDEF(CONFIG_DEVICE, return mmio_read(addr, len));
@@ -66,7 +67,7 @@ word_t paddr_read(paddr_t addr, int len) {
 void paddr_write(paddr_t addr, int len, word_t data) {
   if (likely(in_pmem(addr))) { 
     pmem_write(addr, len, data);
-    IFDEF(CONFIG_MTRACE, log_write("[mtrace] pc=" FMT_WORD " WRITE addr=" FMT_PADDR
+    IFDEF(CONFIG_MTRACE, log_write("[mtrace] pc=" FMT_WORD " WRITE  addr=" FMT_PADDR
     " len=%d data=" FMT_WORD "\n",
     cpu.pc, addr, len, data));
     return; 
