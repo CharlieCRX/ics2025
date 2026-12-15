@@ -14,6 +14,7 @@ LDFLAGS   += --defsym=_pmem_start=0x80000000 --defsym=_entry_offset=0x0
 LDFLAGS   += --gc-sections -e _start
 NEMUFLAGS += -l $(shell dirname $(IMAGE).elf)/nemu-log.txt
 NEMUFLAGS += -b # 批处理模式,启动NEMU之后直接运行客户程序
+NEMUFLAGS += -f $(shell dirname $(IMAGE).elf)/$(notdir $(IMAGE).elf) # 指定客户程序的ELF文件
 
 MAINARGS_MAX_LEN = 64
 MAINARGS_PLACEHOLDER = the_insert-arg_rule_in_Makefile_will_insert_mainargs_here

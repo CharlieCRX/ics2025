@@ -45,6 +45,7 @@ static char *log_file = NULL;
 static char *expr_file = NULL;  // 形式为：结果 表达式的文件路径
 static char *diff_so_file = NULL;
 static char *img_file = NULL;
+static char *elf_file = NULL;
 static int difftest_port = 1234;
 
 static long load_img() {
@@ -69,6 +70,11 @@ static long load_img() {
   return size;
 }
 
+
+static void load_elf() {
+  TODO();
+}
+
 static int parse_args(int argc, char *argv[]) {
   const struct option table[] = {
     {"batch"    , no_argument      , NULL, 'b'},
@@ -76,17 +82,19 @@ static int parse_args(int argc, char *argv[]) {
     {"expr"     , required_argument, NULL, 'e'},
     {"diff"     , required_argument, NULL, 'd'},
     {"port"     , required_argument, NULL, 'p'},
+    {"elf"      , required_argument, NULL, 'f'},
     {"help"     , no_argument      , NULL, 'h'},
     {0          , 0                , NULL,  0 },
   };
   int o;
-  while ( (o = getopt_long(argc, argv, "-bhl:d:p:", table, NULL)) != -1) {
+  while ( (o = getopt_long(argc, argv, "-bhl:e:d:p:f:", table, NULL)) != -1) {
     switch (o) {
       case 'b': sdb_set_batch_mode(); break;
       case 'p': sscanf(optarg, "%d", &difftest_port); break;
       case 'l': log_file = optarg; break;
       case 'e': expr_file = optarg; break;
       case 'd': diff_so_file = optarg; break;
+      case 'f': elf_file = optarg; break;
       case 1: img_file = optarg; return 0;
       default:
         printf("Usage: %s [OPTION...] IMAGE [args]\n\n", argv[0]);
@@ -95,6 +103,7 @@ static int parse_args(int argc, char *argv[]) {
         printf("\t-e,--expr=EXPR_FILE     evaluate expressions from EXPR_FILE\n");
         printf("\t-d,--diff=REF_SO        run DiffTest with reference REF_SO\n");
         printf("\t-p,--port=PORT          run DiffTest with port PORT\n");
+        printf("\t-f,--elf=ELF_FILE       load ELF_FILE\n");
         printf("\n");
         exit(0);
     }
@@ -113,6 +122,9 @@ void init_monitor(int argc, char *argv[]) {
 
   /* Open the log file. */
   init_log(log_file);
+
+  /* Load the ELF file if specified. */
+  load_elf();
 
   /* Initialize memory. */
   init_mem();
