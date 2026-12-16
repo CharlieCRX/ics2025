@@ -94,6 +94,39 @@ static void load_elf() {
 
   printf("e_shoff = %u, e_shnum = %u, e_shentsize = %u\n",
     ehdr.e_shoff, ehdr.e_shnum, ehdr.e_shentsize);
+  // 获取符号表节头
+  Elf32_Shdr shdr;
+  Elf32_Shdr symbol_header;
+  bool found_symtab = false;
+  for (int i = 0; i < ehdr.e_shnum; i++) {
+    fseek(fp, ehdr.e_shoff + i * ehdr.e_shentsize, SEEK_SET);
+
+    ret = fread(&shdr, sizeof(shdr), 1, fp);
+    assert(ret == 1);
+
+    if (shdr.sh_type == SHT_SYMTAB) {
+      symbol_header = shdr;
+      found_symtab = true;
+    }
+  }
+
+  assert(found_symtab);
+
+  printf("Symbol table header: sh_offset = 0x%x, sh_size = 0x%x, sh_link = %u\n",
+    symbol_header.sh_offset, symbol_header.sh_size, symbol_header.sh_link);
+
+  // 获取关联的字符串表节头
+  int string_header_idx = symbol_header.sh_link;
+  assert(string_header_idx <= ehdr.e_shnum);
+
+  Elf32_Shdr string_header;
+  fseek(fp, ehdr.e_shoff + string_header_idx * ehdr.e_shentsize, SEEK_SET);
+  ret = fread(&string_header, sizeof(string_header), 1, fp);
+  assert(ret == 1);
+  assert(string_header.sh_type == SHT_STRTAB);
+
+  printf("String table header: sh_offset = 0x%x, sh_size = 0x%x\n",
+    string_header.sh_offset, string_header.sh_size);
 
   fclose(fp);
 }
