@@ -117,7 +117,7 @@ static void load_elf() {
 
   // 获取关联的字符串表节头
   int string_header_idx = symbol_header.sh_link;
-  assert(string_header_idx <= ehdr.e_shnum);
+  assert(string_header_idx < ehdr.e_shnum);
 
   Elf32_Shdr string_header;
   fseek(fp, ehdr.e_shoff + string_header_idx * ehdr.e_shentsize, SEEK_SET);
