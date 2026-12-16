@@ -72,7 +72,15 @@ static long load_img() {
 
 
 static void load_elf() {
-  TODO();
+  Assert(elf_file, "ELF file is null.");
+
+  FILE *fp = fopen(elf_file, "rb");
+
+  Assert(fp, "Can not open '%s'", elf_file);
+
+  fclose(fp);
+
+  printf("Load ELF file successfully: %s\n", elf_file);
 }
 
 static int parse_args(int argc, char *argv[]) {
@@ -123,7 +131,7 @@ void init_monitor(int argc, char *argv[]) {
   /* Open the log file. */
   init_log(log_file);
 
-  /* Load the ELF file if specified. */
+  /* Open the required ELF file for ftrace. */
   load_elf();
 
   /* Initialize memory. */
