@@ -15,6 +15,7 @@
 
 #include <isa.h>
 #include <memory/paddr.h>
+#include <elf.h>
 
 void init_rand();
 void init_log(const char *log_file);
@@ -78,9 +79,23 @@ static void load_elf() {
 
   Assert(fp, "Can not open '%s'", elf_file);
 
-  fclose(fp);
+  // 读取操作
+  Elf32_Ehdr ehdr;
 
-  printf("Load ELF file successfully: %s\n", elf_file);
+  int ret = fread(&ehdr, sizeof(ehdr), 1, fp);
+  assert(ret == 1);
+
+  assert(ehdr.e_ident[EI_MAG0] == 0x7f);
+  assert(ehdr.e_ident[EI_MAG1] == 'E');
+  assert(ehdr.e_ident[EI_MAG2] == 'L');
+  assert(ehdr.e_ident[EI_MAG3] == 'F');
+  assert(ehdr.e_ident[EI_CLASS] == ELFCLASS32);
+  assert(ehdr.e_ident[EI_DATA] == ELFDATA2LSB);
+
+  printf("e_shoff = %u, e_shnum = %u, e_shentsize = %u\n",
+    ehdr.e_shoff, ehdr.e_shnum, ehdr.e_shentsize);
+
+  fclose(fp);
 }
 
 static int parse_args(int argc, char *argv[]) {
