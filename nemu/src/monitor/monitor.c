@@ -183,19 +183,6 @@ static void load_elf() {
       func_message.count = count_of_func;
     }
   }
-
-  // 测试读取 FUNC 类型 main 字符串(预先知道 main 在 28 索引)
-  uint32_t main_off = symbol_header.sh_offset + 28 * symbol_header.sh_entsize;
-  fseek(fp, main_off, SEEK_SET);
-  Elf32_Sym main_table;
-
-  fread(&main_table, sizeof(main_table), 1, fp);
-  printf("'main' start off in string table: %d\n", main_table.st_name);
-
-  printf("string table = %s\n", (strtab + main_table.st_name));
-
-  printf("main addr = 0x%x, size = 0x%x\n",
-    main_table.st_value, main_table.st_size);
   
   free(strtab);
   fclose(fp);
