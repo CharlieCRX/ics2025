@@ -71,21 +71,6 @@ const char* ftrace_find_func_name(vaddr_t addr) {
   return NULL;
 }
 
-void test_print_func_message(void) {
-  for (int i = 0; i < func_message.count; i++) {
-    printf("[%s]: start addr = 0x%x, size = %u\n", 
-      func_message.entry[i].name,
-      func_message.entry[i].start_addr,
-      func_message.entry[i].size);
-  }
-
-  printf("0x80000028 -> [%s]\n", ftrace_find_func_name(0x80000028));
-  printf("0x80000015 -> [%s]\n", ftrace_find_func_name(0x80000015));
-  printf("0x8000000f -> [%s]\n", ftrace_find_func_name(0x8000000f));
-  printf("0x8000002c -> [%s]\n", ftrace_find_func_name(0x8000002c));
-  printf("0x800000f4 -> [%s]\n", ftrace_find_func_name(0x800000f4));
-}
-
 
 static long load_img() {
   if (img_file == NULL) {
@@ -287,8 +272,6 @@ void init_monitor(int argc, char *argv[]) {
 
   /* 测试表达式求值 */
   test_expr(expr_file);
-
-  test_print_func_message();
 
   IFDEF(CONFIG_ITRACE, init_disasm());
 
