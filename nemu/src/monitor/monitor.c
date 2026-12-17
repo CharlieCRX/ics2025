@@ -135,6 +135,21 @@ static void load_elf() {
   ret = fread(strtab, 1, string_header.sh_size, fp);
   assert(ret == string_header.sh_size);
 
+  //  列出所有函数的名字、地址和大小
+  Elf32_Sym symbol_entry;
+  int sh_entrynums = symbol_header.sh_size  / symbol_header.sh_entsize;
+  printf("sh_entrynums = %d\n", sh_entrynums);
+  
+  for (int i = 0; i < sh_entrynums; i++) {
+    fseek(fp, symbol_header.sh_offset + i * symbol_header.sh_entsize, SEEK_SET);
+    ret = fread(&symbol_entry, sizeof(symbol_entry), 1, fp);
+    assert(ret == 1);
+    if (ELF32_ST_TYPE(symbol_entry.st_info) == STT_FUNC) {
+      printf("'%s' addr = 0x%x, size = %u\n", 
+        (strtab + symbol_entry.st_name), symbol_entry.st_value, symbol_entry.st_size);
+    }
+  }
+
   // 测试读取 FUNC 类型 main 字符串(预先知道 main 在 28 索引)
   uint32_t main_off = symbol_header.sh_offset + 28 * symbol_header.sh_entsize;
   fseek(fp, main_off, SEEK_SET);
