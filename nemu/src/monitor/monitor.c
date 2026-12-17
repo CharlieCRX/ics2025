@@ -128,6 +128,26 @@ static void load_elf() {
   printf("String table header: sh_offset = 0x%x, sh_size = 0x%x\n",
     string_header.sh_offset, string_header.sh_size);
 
+  // 整表读取字符串表
+  char *strtab = malloc(string_header.sh_size);
+
+  fseek(fp, string_header.sh_offset, SEEK_SET);
+  ret = fread(strtab, 1, string_header.sh_size, fp);
+  assert(ret == string_header.sh_size);
+
+  // 测试读取 FUNC 类型 main 字符串(预先知道 main 在 28 索引)
+  uint32_t main_off = symbol_header.sh_offset + 28 * symbol_header.sh_entsize;
+  fseek(fp, main_off, SEEK_SET);
+  Elf32_Sym main_table;
+
+  fread(&main_table, sizeof(main_table), 1, fp);
+  printf("'main' start off in string table: %d\n", main_table.st_name);
+
+  printf("string table = %s\n", (strtab + main_table.st_name));
+
+  printf("main addr = 0x%x, size = 0x%x\n",
+    main_table.st_value, main_table.st_size);
+
   fclose(fp);
 }
 
