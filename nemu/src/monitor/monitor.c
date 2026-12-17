@@ -49,6 +49,29 @@ static char *img_file = NULL;
 static char *elf_file = NULL;
 static int difftest_port = 1234;
 
+typedef struct{
+  char name[128];
+  uint32_t start_addr;
+  uint32_t size;
+} Symbol_func;
+
+typedef struct {
+  Symbol_func entry[50];
+  int count;
+} Func_message;
+
+static Func_message func_message;
+
+void test_print_func_message(void) {
+  for (int i = 0; i < func_message.count; i++) {
+    printf("[%s]: start addr = 0x%x, size = %u\n", 
+      func_message.entry[i].name,
+      func_message.entry[i].start_addr,
+      func_message.entry[i].size);
+  }
+}
+
+
 static long load_img() {
   if (img_file == NULL) {
     Log("No image is given. Use the default build-in image.");
@@ -139,14 +162,25 @@ static void load_elf() {
   Elf32_Sym symbol_entry;
   int sh_entrynums = symbol_header.sh_size  / symbol_header.sh_entsize;
   printf("sh_entrynums = %d\n", sh_entrynums);
+  int count_of_func = 0;
   
   for (int i = 0; i < sh_entrynums; i++) {
     fseek(fp, symbol_header.sh_offset + i * symbol_header.sh_entsize, SEEK_SET);
     ret = fread(&symbol_entry, sizeof(symbol_entry), 1, fp);
     assert(ret == 1);
     if (ELF32_ST_TYPE(symbol_entry.st_info) == STT_FUNC) {
+      assert(count_of_func < 50); // 防止越界
       printf("'%s' addr = 0x%x, size = %u\n", 
         (strtab + symbol_entry.st_name), symbol_entry.st_value, symbol_entry.st_size);
+      
+      snprintf(func_message.entry[count_of_func].name, 
+        sizeof(func_message.entry[count_of_func].name),
+        "%s", strtab + symbol_entry.st_name);
+      func_message.entry[count_of_func].start_addr = symbol_entry.st_value;
+      func_message.entry[count_of_func].size = symbol_entry.st_size;
+
+      count_of_func++;
+      func_message.count = count_of_func;
     }
   }
 
@@ -162,7 +196,8 @@ static void load_elf() {
 
   printf("main addr = 0x%x, size = 0x%x\n",
     main_table.st_value, main_table.st_size);
-
+  
+  free(strtab);
   fclose(fp);
 }
 
@@ -237,6 +272,8 @@ void init_monitor(int argc, char *argv[]) {
 
   /* 测试表达式求值 */
   test_expr(expr_file);
+
+  test_print_func_message();
 
   IFDEF(CONFIG_ITRACE, init_disasm());
 
