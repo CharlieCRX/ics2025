@@ -49,28 +49,6 @@ static char *img_file = NULL;
 static char *elf_file = NULL;
 static int difftest_port = 1234;
 
-typedef struct{
-  char name[128];
-  uint32_t start_addr;
-  uint32_t size;
-} Symbol_func;
-
-typedef struct {
-  Symbol_func entry[50];
-  int count;
-} Func_message;
-
-static Func_message func_message;
-
-const char* ftrace_find_func_name(vaddr_t addr) {
-  for (int i = 0; i < func_message.count; i++) {
-    if (addr >= func_message.entry[i].start_addr && addr < func_message.entry[i].start_addr + func_message.entry[i].size) {
-      return func_message.entry[i].name;
-    }
-  }
-  return NULL;
-}
-
 
 static long load_img() {
   if (img_file == NULL) {
@@ -94,8 +72,31 @@ static long load_img() {
   return size;
 }
 
+#ifdef CONFIG_FTRACE
 
-static void load_elf() {
+typedef struct{
+  char name[128];
+  uint32_t start_addr;
+  uint32_t size;
+} Symbol_func;
+
+typedef struct {
+  Symbol_func entry[50];
+  int count;
+} Func_message;
+
+static Func_message func_message;
+
+const char* ftrace_find_func_name(vaddr_t addr) {
+  for (int i = 0; i < func_message.count; i++) {
+    if (addr >= func_message.entry[i].start_addr && addr < func_message.entry[i].start_addr + func_message.entry[i].size) {
+      return func_message.entry[i].name;
+    }
+  }
+  return NULL;
+}
+
+void load_elf() {
   Assert(elf_file, "ELF file is null.");
 
   FILE *fp = fopen(elf_file, "rb");
@@ -187,6 +188,7 @@ static void load_elf() {
   free(strtab);
   fclose(fp);
 }
+#endif
 
 static int parse_args(int argc, char *argv[]) {
   const struct option table[] = {
@@ -237,7 +239,7 @@ void init_monitor(int argc, char *argv[]) {
   init_log(log_file);
 
   /* Open the required ELF file for ftrace. */
-  load_elf();
+  IFDEF(CONFIG_FTRACE, load_elf());
 
   /* Initialize memory. */
   init_mem();

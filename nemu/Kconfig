@@ -158,6 +158,13 @@ config MTRACE
   help
     Record physical memory and MMIO accesses.
 
+config FTRACE
+  depends on TRACE && TARGET_NATIVE_ELF && ISA_riscv && !RV64
+  bool "Enable function tracer"
+  default n
+  help
+    Trace function calls and returns during program execution.
+
 config DIFFTEST
   depends on TARGET_NATIVE_ELF
   bool "Enable differential testing"
