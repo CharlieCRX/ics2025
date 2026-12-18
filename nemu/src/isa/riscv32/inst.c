@@ -54,6 +54,7 @@ static void decode_operand(Decode *s, int *rd, word_t *src1, word_t *src2, word_
     default: panic("unsupported type = %d", type);
   }
 }
+static int call_depth = 0;
 
 static int decode_exec(Decode *s) {
   s->dnpc = s->snpc;
@@ -111,18 +112,24 @@ static int decode_exec(Decode *s) {
   // 3.控制指令，包括无条件跳转指令和条件跳转指令
   INSTPAT("??????? ????? ????? ??? ????? 11011 11", jal    , J, s->dnpc = s->pc + imm; R(rd) = s->pc + 4; 
   if (rd == 1) {
-    const char *caller_name = ftrace_find_func_name(s->pc);
+    // const char *caller_name = ftrace_find_func_name(s->pc);
     const char *callee_name = ftrace_find_func_name(s->dnpc);
-    printf("call(jal): 0x%x [%s] -> 0x%x [%s]\n", s->pc, caller_name ? caller_name : "???", s->dnpc, callee_name ? callee_name : "???");
+    // printf("call(jal): 0x%x [%s] -> 0x%x [%s]\n", s->pc, caller_name ? caller_name : "???", s->dnpc, callee_name ? callee_name : "???");
+    printf("0x%x: %*s%s [%s@0x%x]\n", s->pc, 2 * call_depth, "", "call", callee_name ? callee_name : "???", s->dnpc);
+    call_depth++;
   });
   INSTPAT("??????? ????? ????? 000 ????? 11001 11", jalr   , I, s->dnpc = (src1 + imm) & ~1u; R(rd) = s->pc + 4; int rs1 = BITS(s->isa.inst, 19, 15);
-  const char *caller_name = ftrace_find_func_name(s->pc);
+  // const char *caller_name = ftrace_find_func_name(s->pc);
   const char *callee_name = ftrace_find_func_name(s->dnpc);
   if (rs1 == 1 && rd == 0 && imm == 0) {
-    printf("ret: 0x%x [%s] -> 0x%x [%s]\n", s->pc, caller_name ? caller_name : "???", s->dnpc, callee_name ? callee_name : "???");
+    // printf("ret: 0x%x [%s] -> 0x%x [%s]\n", s->pc, caller_name ? caller_name : "???", s->dnpc, callee_name ? callee_name : "???");
+    call_depth--;
+    printf("0x%x: %*s%s [%s@0x%x]\n", s->pc, 2 * call_depth, "", "ret ", callee_name ? callee_name : "???", s->dnpc);
   }
   if (rd == 1) {
-    printf("call(jalr): 0x%x [%s] -> 0x%x [%s]\n", s->pc, caller_name ? caller_name : "???", s->dnpc, callee_name ? callee_name : "???");
+    // printf("call(jalr): 0x%x [%s] -> 0x%x [%s]\n", s->pc, caller_name ? caller_name : "???", s->dnpc, callee_name ? callee_name : "???");
+    printf("0x%x: %*s%s [%s@0x%x]\n", s->pc, 2 * call_depth, "", "call", callee_name ? callee_name : "???", s->dnpc);
+    call_depth++;
   });
 
   INSTPAT("??????? ????? ????? 000 ????? 11000 11", beq    , B, s->dnpc = (src1 == src2) ? s->pc + imm : s->snpc);
